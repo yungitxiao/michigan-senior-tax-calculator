@@ -3,9 +3,15 @@ const filingStatus = document.querySelector("#filingStatus");
 const spouseField = document.querySelector(".spouse-field");
 const activeCapInput = document.querySelector("#activeCap");
 const moneyInputs = Array.from(document.querySelectorAll(".money-input"));
+
 const defaultCaps = {
   single: 67610,
   married: 135220
+};
+
+const personalExemptions = {
+  single: 5900,
+  married: 11800
 };
 
 const outputs = {
@@ -19,6 +25,7 @@ const outputs = {
   subtractionUsed: document.querySelector("#subtractionUsed"),
   capBeforeRoth: document.querySelector("#capBeforeRoth"),
   ordinaryTaxable: document.querySelector("#ordinaryTaxable"),
+  personalExemption: document.querySelector("#personalExemption"),
   eligibilityNote: document.querySelector("#eligibilityNote")
 };
 
@@ -72,8 +79,11 @@ function calculate(inputs) {
   const oldestAge = inputs.filingStatus === "married"
     ? Math.max(inputs.age, inputs.spouseAge)
     : inputs.age;
-  const isSeniorModel = oldestAge >= 65;
+
+  // Michigan allows IRA/401(k)/Roth conversion subtraction starting at age 59 1/2
+  const isSeniorModel = oldestAge >= 60;
   const cap = isSeniorModel ? inputs.activeCap : 0;
+  const personalExemption = personalExemptions[inputs.filingStatus] || personalExemptions.single;
 
   const nonRothRetirement = inputs.rmd + inputs.pension;
   const retirementTotal = nonRothRetirement + inputs.rothConversion;
@@ -81,16 +91,26 @@ function calculate(inputs) {
   const capBeforeRoth = Math.max(0, cap - nonRothRetirement);
   const rothSheltered = Math.min(inputs.rothConversion, capBeforeRoth);
   const rothTaxable = Math.max(0, inputs.rothConversion - rothSheltered);
+
   const taxableRetirement = Math.max(0, retirementTotal - subtractionUsed);
   const ordinaryTaxable = inputs.earnedIncome + inputs.otherIncome;
-  const michiganTaxableBeforeCredits = taxableRetirement + ordinaryTaxable;
-  const totalTax = michiganTaxableBeforeCredits * inputs.taxRate;
-  const rothTax = rothTaxable * inputs.taxRate;
+  const michiganTaxableBeforeExemptions = taxableRetirement + ordinaryTaxable;
+  const michiganTaxable = Math.max(0, michiganTaxableBeforeExemptions - personalExemption);
+  const totalTax = michiganTaxable * inputs.taxRate;
+
+  // Incremental Michigan tax added specifically by the Roth conversion
+  const taxableWithoutRoth = Math.max(
+    0,
+    Math.max(0, nonRothRetirement - cap) + ordinaryTaxable - personalExemption
+  );
+  const taxWithoutRoth = taxableWithoutRoth * inputs.taxRate;
+  const rothTax = Math.max(0, totalTax - taxWithoutRoth);
 
   return {
     oldestAge,
     isSeniorModel,
     cap,
+    personalExemption,
     retirementTotal,
     subtractionUsed,
     capBeforeRoth,
@@ -98,7 +118,8 @@ function calculate(inputs) {
     rothTaxable,
     ordinaryTaxable,
     taxableRetirement,
-    michiganTaxableBeforeCredits,
+    michiganTaxableBeforeExemptions,
+    michiganTaxable,
     totalTax,
     rothTax
   };
@@ -110,7 +131,7 @@ function render() {
 
   spouseField.hidden = inputs.filingStatus !== "married";
   outputs.titleRate.textContent = `${(inputs.taxRate * 100).toFixed(2)}% MI rate`;
-  outputs.summaryTitle.textContent = `${money(result.rothTaxable)} of the Roth conversion may be Michigan-taxable`;
+  outputs.summaryTitle.textContent = `${money(result.rothTaxable)} of the Roth conversion exceeds the retirement cap`;
   outputs.rothTax.textContent = money(result.rothTax);
   outputs.rothSheltered.textContent = money(result.rothSheltered);
   outputs.rothTaxable.textContent = money(result.rothTaxable);
@@ -120,12 +141,16 @@ function render() {
   outputs.capBeforeRoth.textContent = money(result.capBeforeRoth);
   outputs.ordinaryTaxable.textContent = money(result.ordinaryTaxable);
 
+  if (outputs.personalExemption) {
+    outputs.personalExemption.textContent = money(result.personalExemption);
+  }
+
   if (!result.isSeniorModel) {
-    outputs.eligibilityNote.textContent = "This prototype is built for Michigan senior scenarios. Because the oldest age entered is under 65, the retirement subtraction cap is not applied.";
+    outputs.eligibilityNote.textContent = "This prototype is built for Michigan retiree scenarios (age 59½+). Because the oldest age entered is under 60, the retirement subtraction cap is not applied, though your personal exemption still applies.";
   } else if (inputs.socialSecurity > 0) {
-    outputs.eligibilityNote.textContent = "Social Security is shown as background income only and is not included in this Michigan tax estimate.";
+    outputs.eligibilityNote.textContent = `Social Security is 100% exempt in Michigan and excluded from tax. Your ${money(result.personalExemption)} personal exemption is applied against non-retirement income and any retirement overflow.`;
   } else {
-    outputs.eligibilityNote.textContent = "";
+    outputs.eligibilityNote.textContent = `Your ${money(result.personalExemption)} personal exemption is applied against non-retirement income and any retirement overflow.`;
   }
 }
 
