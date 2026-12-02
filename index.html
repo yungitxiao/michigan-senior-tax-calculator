@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Michigan Senior Tax Calculator</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="intro-band">
+        <div>
+          <p class="eyebrow">2026 working model</p>
+          <h1>Michigan Senior Tax Calculator <span id="titleRate">4.25% MI rate</span></h1>
+          <p class="lede">
+            Estimate how Michigan retirement-income subtraction limits may affect Roth conversion tax.
+          </p>
+        </div>
+      </section>
+
+      <section class="calculator-grid">
+        <form id="taxForm" class="input-panel">
+          <fieldset>
+            <legend>Household</legend>
+            <div class="compact-grid">
+              <div class="stack-field">
+                <label for="filingStatus">Filing status</label>
+                <select id="filingStatus" name="filingStatus">
+                  <option value="single">Single</option>
+                  <option value="married">Married filing jointly</option>
+                </select>
+              </div>
+              <div class="stack-field">
+                <label for="activeCap">Retirement cap used</label>
+                <input id="activeCap" name="activeCap" class="money-input" type="text" inputmode="numeric" value="67,610">
+              </div>
+              <div class="stack-field">
+                <label for="taxRate">Michigan tax rate</label>
+                <input id="taxRate" name="taxRate" type="number" min="0" max="20" step="0.01" value="4.25">
+              </div>
+            </div>
+            <div class="split-row">
+              <div class="form-row">
+                <label for="age">Taxpayer age</label>
+                <input id="age" name="age" type="number" min="0" max="120" value="70">
+              </div>
+              <div class="form-row spouse-field">
+                <label for="spouseAge">Spouse age</label>
+                <input id="spouseAge" name="spouseAge" type="number" min="0" max="120" value="70">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Income</legend>
+            <div class="money-row">
+              <label for="socialSecurity">Social Security income</label>
+              <input id="socialSecurity" name="socialSecurity" class="money-input" type="text" inputmode="numeric" value="45,000">
+            </div>
+            <div class="money-row">
+              <label for="rmd">RMD / IRA / 401(k) withdrawals</label>
+              <input id="rmd" name="rmd" class="money-input" type="text" inputmode="numeric" value="50,000">
+            </div>
+            <div class="money-row">
+              <label for="pension">Pension or other retirement income</label>
+              <input id="pension" name="pension" class="money-input" type="text" inputmode="numeric" value="0">
+            </div>
+            <div class="money-row highlight-input">
+              <label for="rothConversion">Traditional IRA / 401(k) / 403(b) to Roth conversion</label>
+              <input id="rothConversion" name="rothConversion" class="money-input" type="text" inputmode="numeric" value="40,000">
+            </div>
+            <div class="money-row">
+              <label for="earnedIncome">Earned income</label>
+              <input id="earnedIncome" name="earnedIncome" class="money-input" type="text" inputmode="numeric" value="0">
+            </div>
+            <div class="money-row">
+              <label for="otherIncome">Other Michigan taxable income</label>
+              <input id="otherIncome" name="otherIncome" class="money-input" type="text" inputmode="numeric" value="0">
+            </div>
+          </fieldset>
+        </form>
+
+        <section class="results-panel" aria-live="polite">
+          <div class="result-header">
+            <p class="eyebrow">Estimated result</p>
+            <h2 id="summaryTitle">$0 may be Michigan-taxable</h2>
+          </div>
+
+          <div class="metric-stack">
+            <div class="metric primary">
+              <span>Estimated Michigan tax from Roth conversion</span>
+              <strong id="rothTax">$0</strong>
+            </div>
+            <div class="metric">
+              <span>Roth conversion sheltered by retirement subtraction</span>
+              <strong id="rothSheltered">$0</strong>
+            </div>
+            <div class="metric">
+              <span>Roth conversion taxable by Michigan</span>
+              <strong id="rothTaxable">$0</strong>
+            </div>
+            <div class="metric">
+              <span>Total estimated Michigan tax before credits</span>
+              <strong id="totalTax">$0</strong>
+            </div>
+          </div>
+
+          <details class="breakdown">
+            <summary>Show calculation details</summary>
+            <dl>
+              <div>
+                <dt>Retirement income counted against cap</dt>
+                <dd id="retirementTotal">$0</dd>
+              </div>
+              <div>
+                <dt>Retirement subtraction used</dt>
+                <dd id="subtractionUsed">$0</dd>
+              </div>
+              <div>
+                <dt>Remaining cap before Roth conversion</dt>
+                <dd id="capBeforeRoth">$0</dd>
+              </div>
+              <div>
+                <dt>Earned and other taxable income</dt>
+                <dd id="ordinaryTaxable">$0</dd>
+              </div>
+            </dl>
+          </details>
+
+          <p id="eligibilityNote" class="note"></p>
+          <p class="disclaimer">
+            Educational estimate only. Federal tax, local tax, credits, withholding, and special Michigan categories are not fully modeled.
+          </p>
+        </section>
+      </section>
+
+      <section class="explain-band">
+        <h2>Model assumption</h2>
+        <p>
+          This prototype assumes regular retirement withdrawals use the Michigan retirement subtraction cap first, then the remaining cap is applied to the Roth conversion. Social Security is excluded from Michigan tax. Earned income is taxed separately and does not use the retirement subtraction cap.
+        </p>
+      </section>
+    </main>
+
+    <script src="calculator.js"></script>
+  </body>
+</html>
