@@ -39,16 +39,6 @@
                 <input id="taxRate" name="taxRate" type="number" min="0" max="20" step="0.01" value="4.25">
               </div>
             </div>
-            <div class="split-row">
-              <div class="form-row">
-                <label for="age">Taxpayer age</label>
-                <input id="age" name="age" type="number" min="0" max="120" value="70">
-              </div>
-              <div class="form-row spouse-field">
-                <label for="spouseAge">Spouse age</label>
-                <input id="spouseAge" name="spouseAge" type="number" min="0" max="120" value="70">
-              </div>
-            </div>
           </fieldset>
 
           <fieldset>
@@ -65,9 +55,26 @@
               <label for="pension">Pension or other retirement income</label>
               <input id="pension" name="pension" class="money-input" type="text" inputmode="numeric" value="0">
             </div>
-            <div class="money-row highlight-input">
-              <label for="rothConversion">Traditional IRA / 401(k) / 403(b) to Roth conversion</label>
-              <input id="rothConversion" name="rothConversion" class="money-input" type="text" inputmode="numeric" value="40,000">
+            <div class="highlight-input">
+              <div class="form-row">
+                <label for="age">Taxpayer 1 age</label>
+                <input id="age" name="age" type="number" min="18" max="110" step="0.5" value="70" />
+              </div>
+              <div class="money-row">
+                <label for="rothConversion">Taxpayer 1 Roth conversion</label>
+                <input id="rothConversion" name="rothConversion" class="money-input" type="text" value="40,000" />
+              </div>
+            </div>
+            
+            <div class="highlight-input spouse-field">
+              <div class="form-row">
+                <label for="spouseAge">Taxpayer 2 age</label>
+                <input id="spouseAge" name="spouseAge" type="number" min="18" max="110" step="0.5" value="70" />
+              </div>
+              <div class="money-row">
+                <label for="spouseRothConversion">Taxpayer 2 Roth conversion</label>
+                <input id="spouseRothConversion" name="spouseRothConversion" class="money-input" type="text" value="0" />
+              </div>
             </div>
             <div class="money-row">
               <label for="earnedIncome">Earned income</label>
