@@ -4,6 +4,13 @@ const spouseField = document.querySelector(".spouse-field");
 const activeCapInput = document.querySelector("#activeCap");
 const moneyInputs = Array.from(document.querySelectorAll(".money-input"));
 
+const eligibleRoth = (age1 >= 59.5 ? roth1 : 0) + (isMarried && age2 >= 59.5 ? roth2 : 0);
+const ineligibleRoth = (age1 < 59.5 ? roth1 : 0) + (isMarried && age2 < 59.5 ? roth2 : 0);
+const totalRoth = roth1 + (isMarried ? roth2 : 0);
+const capRemaining = Math.max(0, activeCap - (rmd + pension));
+const rothSheltered = Math.min(eligibleRoth, capRemaining);
+const rothExceedingOrIneligible = Math.max(0, totalRoth - rothSheltered);
+
 const defaultCaps = {
   single: 67610,
   married: 135220
@@ -68,11 +75,22 @@ function getInputs() {
     rmd: numberValue(formData, "rmd"),
     pension: numberValue(formData, "pension"),
     rothConversion: numberValue(formData, "rothConversion"),
+    spouseRothConversion: numberValue(formData, "spouseRothConversion")
     earnedIncome: numberValue(formData, "earnedIncome"),
     otherIncome: numberValue(formData, "otherIncome"),
     activeCap: numberValue(formData, "activeCap"),
     taxRate: numberValue(formData, "taxRate") / 100
   };
+}
+
+function evalRothSplit(inputs, cap) {
+  const isJoint = inputs.filingStatus === "married";
+  const r1 = inputs.rothConversion;
+  const r2 = isJoint ? inputs.spouseRothConversion : 0;
+  const qualRoth = (inputs.age >= 59.5 ? r1 : 0) + (isJoint && inputs.spouseAge >= 59.5 ? r2 : 0);
+  const roomLeft = Math.max(0, cap - (inputs.rmd + inputs.pension));
+  const sheltered = Math.min(qualRoth, roomLeft);
+  return { totalRoth: r1 + r2, qualRoth, sheltered, unsheltered: Math.max(0, r1 + r2 - sheltered) };
 }
 
 function calculate(inputs) {
@@ -87,15 +105,15 @@ function calculate(inputs) {
 
   const nonRothRetirement = inputs.rmd + inputs.pension;
   const retirementTotal = nonRothRetirement + inputs.rothConversion;
-  const subtractionUsed = Math.min(retirementTotal, cap);
+  const subtractionUsed = Math.min(inputs.rmd + inputs.pension + split.qualRoth, cap);
   const capBeforeRoth = Math.max(0, cap - nonRothRetirement);
-  const rothSheltered = Math.min(inputs.rothConversion, capBeforeRoth);
-  const rothTaxable = Math.max(0, inputs.rothConversion - rothSheltered);
+  const split.sheltered = Math.min(inputs.rothConversion, capBeforeRoth);
+  const split.unsheltered = Math.max(0, inputs.rothConversion - split.sheltered);
 
   const taxableRetirement = Math.max(0, retirementTotal - subtractionUsed);
   const ordinaryTaxable = inputs.earnedIncome + inputs.otherIncome;
   const michiganTaxableBeforeExemptions = taxableRetirement + ordinaryTaxable;
-  const michiganTaxable = Math.max(0, michiganTaxableBeforeExemptions - personalExemption);
+  const michiganTaxable = Math.max(0, (inputs.rmd + inputs.pension + split.totalRoth - subtractionUsed) + ordinaryTaxable - personalExemption);
   const totalTax = michiganTaxable * inputs.taxRate;
 
   // Incremental Michigan tax added specifically by the Roth conversion
@@ -114,8 +132,8 @@ function calculate(inputs) {
     retirementTotal,
     subtractionUsed,
     capBeforeRoth,
-    rothSheltered,
-    rothTaxable,
+    split.sheltered,
+    split.unsheltered,
     ordinaryTaxable,
     taxableRetirement,
     michiganTaxableBeforeExemptions,
@@ -146,7 +164,7 @@ function render() {
   }
 
   if (!result.isSeniorModel) {
-    outputs.eligibilityNote.textContent = "This prototype is built for Michigan retiree scenarios (age 59½+). Because the oldest age entered is under 60, the retirement subtraction cap is not applied, though your personal exemption still applies.";
+    outputs.eligibilityNote.textContent = "This prototype is built for Michigan retiree scenarios (age 59Â½+). Whenever an entering spouse has a Roth conversion under age 59.5, the retirement subtraction cap is not applied, though your personal exemption still applies.";
   } else if (inputs.socialSecurity > 0) {
     outputs.eligibilityNote.textContent = `Social Security is 100% exempt in Michigan and excluded from tax. Your ${money(result.personalExemption)} personal exemption is applied against non-retirement income and any retirement overflow.`;
   } else {
